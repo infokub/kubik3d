@@ -11,6 +11,7 @@
 #include <bgfx/bgfx.h>
 
 #include <graphics/core/ShaderProgram.h>
+#include <graphics/lighting/Light.h>
 
 #include <graphics/rendering/Material.h>
 #include <graphics/rendering/Mesh.h>
@@ -25,7 +26,7 @@ namespace Kubik::LowLevel::Graphics
         constexpr uint32_t InvalidIndex =
             std::numeric_limits<uint32_t>::max();
 
-        constexpr size_t MaxDirectionalLights = 8;
+        constexpr uint32_t MaxShaderLights = 8;
 
         // Format GPU correspondant aux attributs déclarés dans VertexLayout.
         struct PosNormalVertex
@@ -45,6 +46,18 @@ namespace Kubik::LowLevel::Graphics
         // Libère les ressources GPU encore détenues par le Renderer.
         for (GpuMesh& mesh : m_impl->meshes)
             mesh.destroy();
+
+        if (bgfx::isValid(m_impl->lightDirectionUniform))
+            bgfx::destroy(m_impl->lightDirectionUniform);
+
+        if (bgfx::isValid(m_impl->lightColorUniform))
+            bgfx::destroy(m_impl->lightColorUniform);
+
+        if (bgfx::isValid(m_impl->lightParametersUniform))
+            bgfx::destroy(m_impl->lightParametersUniform);
+
+        if (bgfx::isValid(m_impl->lightCountUniform))
+            bgfx::destroy(m_impl->lightCountUniform);
     }
 
     MeshHandle Renderer::createMesh(const Mesh& mesh)
@@ -202,10 +215,10 @@ namespace Kubik::LowLevel::Graphics
         return RenderableHandle(id);
     }
 
-    void Renderer::submitLight(const DirectionalLight& light)
+    void Renderer::submitLight(const Light& light)
     {
-        if (m_impl->lights.size() < MaxDirectionalLights)
-            m_impl->lights.push_back(&light);
+        // Le Renderer conserve une référence non propriétaire vers la lumière.
+        m_impl->lights.push_back(&light);
     }
 
     void Renderer::updateTransform(
@@ -310,39 +323,42 @@ namespace Kubik::LowLevel::Graphics
             );
         }
 
-        // Prépare les données des lumières directionnelles actives.
-        std::array<float, MaxDirectionalLights * 4> lightDirections{};
-        std::array<float, MaxDirectionalLights * 4> lightColors{};
-        std::array<float, MaxDirectionalLights * 4> lightParameters{};
+        // Prépare les données des lumières pour les uniforms du shader.
+        std::array<float, MaxShaderLights * 4> lightDirections{};
+        std::array<float, MaxShaderLights * 4> lightColors{};
+        std::array<float, MaxShaderLights * 4> lightParameters{};
         uint32_t lightCount = 0;
 
-        for (const DirectionalLight& light : m_impl->lights)
+        for (const Light* light : m_impl->lights)
         {
-            if (!light.isEnabled())
+            if (light == nullptr || lightCount >= MaxShaderLights)
                 continue;
 
-            if (lightCount == MaxDirectionalLights)
-                break;
+            LightRenderData data;
+            light->getRenderData(data);
 
-            const size_t offset = lightCount * 4;
-            const Maths::Vector3& direction = light.getDirection();
-            const Maths::Vector3& color = light.getColor();
+            if (!data.enabled)
+                continue;
 
-            lightDirections[offset] = direction.x;
-            lightDirections[offset + 1] = direction.y;
-            lightDirections[offset + 2] = direction.z;
+            const size_t offset =
+                static_cast<size_t>(lightCount++) * 4;
 
-            lightColors[offset] = color.x;
-            lightColors[offset + 1] = color.y;
-            lightColors[offset + 2] = color.z;
+            lightDirections[offset] = data.direction.x;
+            lightDirections[offset + 1] = data.direction.y;
+            lightDirections[offset + 2] = data.direction.z;
 
-            lightParameters[offset] = light.getIntensity();
+            lightColors[offset] = data.color.x;
+            lightColors[offset + 1] = data.color.y;
+            lightColors[offset + 2] = data.color.z;
 
-            ++lightCount;
+            lightParameters[offset] = data.intensity;
         }
 
         const float countUniform[4] = {
-            static_cast<float>(lightCount), 0.0f, 0.0f, 0.0f
+            static_cast<float>(lightCount),
+            0.0f,
+            0.0f,
+            0.0f
         };
 
         if (bgfx::isValid(m_impl->lightDirectionUniform))
@@ -350,7 +366,7 @@ namespace Kubik::LowLevel::Graphics
             bgfx::setUniform(
                 m_impl->lightDirectionUniform,
                 lightDirections.data(),
-                lightCount
+                MaxShaderLights
             );
         }
 
@@ -359,7 +375,7 @@ namespace Kubik::LowLevel::Graphics
             bgfx::setUniform(
                 m_impl->lightColorUniform,
                 lightColors.data(),
-                lightCount
+                MaxShaderLights
             );
         }
 
@@ -368,7 +384,7 @@ namespace Kubik::LowLevel::Graphics
             bgfx::setUniform(
                 m_impl->lightParametersUniform,
                 lightParameters.data(),
-                lightCount
+                MaxShaderLights
             );
         }
 

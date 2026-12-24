@@ -31,4 +31,11 @@ namespace Kubik::LowLevel::Graphics
     {
         return m_enabled;
     }
+
+    void Light::getRenderData(LightRenderData& data) const
+    {
+        data.color = m_color;
+        data.intensity = m_intensity;
+        data.enabled = m_enabled;
+    }
 }

@@ -34,6 +34,12 @@ add_library(Kubik.LowLevel.Graphics SHARED
     # Passes
     passes/OpaquePass.h
     passes/OpaquePass.cpp
+
+    # Lighting
+    lighting/Light.h
+    lighting/Light.cpp
+    lighting/DirectionalLight.h
+    lighting/DirectionalLight.cpp
 )
 
 target_compile_features(Kubik.LowLevel.Graphics PUBLIC

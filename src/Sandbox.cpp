@@ -1,3 +1,4 @@
+
 #include "Sandbox.h"
 
 #include <windows.h>
@@ -8,6 +9,7 @@
 #include <filesystem>
 #include <memory>
 #include <chrono>
+#include <cmath>
 
 #include <maths/Vector3.h>
 #include <maths/Matrix4.h>
@@ -199,7 +201,7 @@ void Sandbox::Start(uint16_t windowWidth, uint16_t windowHeight)
 
     m_cubeMaterial->setRenderQueue(Graphics::RenderQueue::Opaque);
 
-    // Matériau du second cube : AlphaTest.
+    // Matériau du second cube : opaque.
     m_secondCubeMaterial = std::make_shared<Graphics::Material>(
         m_shaderProgram
     );
@@ -266,6 +268,11 @@ void Sandbox::Start(uint16_t windowWidth, uint16_t windowHeight)
     m_view.camera = &m_camera;
     m_view.viewport = { 0, 0, windowWidth, windowHeight };
 
+    // Configuration initiale de la lumière.
+    m_directionalLight.setColor({ 1.0f, 1.0f, 1.0f });
+    m_directionalLight.setIntensity(1.125f);
+    m_directionalLight.setEnabled(true);
+
     m_startTime = std::chrono::steady_clock::now();
 
     Log("[Sandbox] Two cubes submitted.");
@@ -278,6 +285,7 @@ void Sandbox::Update()
         std::chrono::steady_clock::now() - m_startTime
     ).count();
 
+    // Animation du premier cube.
     Maths::Matrix4 rotation = Maths::Matrix4::rotationXY(
         elapsed * 0.6f,
         elapsed * 0.4f
@@ -290,6 +298,25 @@ void Sandbox::Update()
         rotation
     );
 
+    // Rotation continue de la direction lumineuse autour de Y.
+    constexpr float vertical = -0.35f;
+    constexpr float horizontal = 0.9367497f;
+    constexpr float rotationSpeed = 0.7f;
+
+    const float angle = elapsed * rotationSpeed;
+
+    m_directionalLight.setDirection({
+        horizontal * std::cos(angle),
+        vertical,
+        horizontal * std::sin(angle)
+        });
+
+    // Intensité oscillant entre 0.25 et 2.0.
+    m_directionalLight.setIntensity(
+        1.125f + 0.875f * std::sin(elapsed * 1.3f)
+    );
+
+    m_renderer.submitLight(m_directionalLight);
     m_renderer.render(m_view);
 }
 

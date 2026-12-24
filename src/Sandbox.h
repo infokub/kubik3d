@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include <chrono>
@@ -6,6 +7,7 @@
 
 #include <graphics/core/Renderer.h>
 #include <graphics/core/ShaderProgram.h>
+#include <graphics/lighting/DirectionalLight.h>
 
 #include <graphics/rendering/Camera.h>
 #include <graphics/rendering/Material.h>
@@ -23,6 +25,9 @@ public:
     void Stop();
 
 private:
+    // Le Renderer conserve une référence non propriétaire à cette lumière.
+    Graphics::DirectionalLight m_directionalLight;
+
     Graphics::Renderer m_renderer;
 
     std::shared_ptr<Graphics::ShaderProgram> m_shaderProgram;

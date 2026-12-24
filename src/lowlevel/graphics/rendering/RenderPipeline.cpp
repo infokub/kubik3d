@@ -1,3 +1,4 @@
+
 #include "RenderPipeline.h"
 
 #include <utility>
@@ -23,10 +24,11 @@ namespace Kubik::LowLevel::Graphics
         addPass(std::make_unique<OpaquePass>());
     }
 
-    void RenderPipeline::execute(const View& view,
+    void RenderPipeline::execute(
+        const View& view,
         std::span<const RenderPassCandidate> candidates,
         uint16_t viewId,
-        const std::vector<DirectionalLight>& lights)
+        const std::vector<const Light*>& lights)
     {
         for (const auto& pass : m_passes)
         {

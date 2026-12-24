@@ -1,9 +1,10 @@
+
 #pragma once
 
 #include <memory>
 
 #include <graphics/export.h>
-#include <graphics/lighting/DirectionalLight.h>
+#include <graphics/lighting/Light.h>
 #include <maths/Matrix4.h>
 
 namespace Kubik::LowLevel::Graphics
@@ -35,7 +36,7 @@ namespace Kubik::LowLevel::Graphics
         void destroyMesh(MeshHandle mesh);
 
         RenderableHandle submit(const Renderable& renderable);
-        void submitLight(const DirectionalLight& light);
+        void submitLight(const Light& light);
 
         void updateTransform(RenderableHandle handle, const Maths::Matrix4& transform);
         void remove(RenderableHandle handle);

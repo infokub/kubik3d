@@ -15,6 +15,8 @@ namespace Kubik::LowLevel::Graphics
         void setDirection(const Maths::Vector3& direction);
         const Maths::Vector3& getDirection() const;
 
+        void getRenderData(LightRenderData& data) const override;
+
     private:
         Maths::Vector3 m_direction{ 0.0f, -1.0f, 0.0f };
     };

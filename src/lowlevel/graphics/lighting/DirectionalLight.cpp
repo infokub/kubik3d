@@ -11,4 +11,10 @@ namespace Kubik::LowLevel::Graphics
     {
         return m_direction;
     }
+
+    void DirectionalLight::getRenderData(LightRenderData& data) const
+    {
+        Light::getRenderData(data);
+        data.direction = m_direction;
+    }
 }

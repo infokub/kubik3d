@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include <cstdint>
@@ -32,10 +33,12 @@ namespace Kubik::LowLevel::Graphics
 
         void setRenderSteps();
 
-        void execute(const View& view,
+        void execute(
+            const View& view,
             std::span<const RenderPassCandidate> candidates,
             uint16_t viewId,
-            const std::vector<const Light*>& lights;
+            const std::vector<const Light*>& lights
+        );
 
     private:
         std::vector<std::unique_ptr<RenderPass>> m_passes;
